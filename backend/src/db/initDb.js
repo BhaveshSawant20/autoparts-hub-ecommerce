@@ -160,7 +160,9 @@ async function seedUsersAndEngagement() {
 }
 
 async function initializeDatabase({ skipIfTablesExist = false } = {}) {
-  await ensureDatabaseExists();
+  if (!process.env.DATABASE_URL) {
+    await ensureDatabaseExists();
+  }
 
   if (skipIfTablesExist) {
     const check = await db.query(

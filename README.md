@@ -5,6 +5,8 @@
 [![Node.js](https://img.shields.io/badge/Backend-Node.js%20%2B%20Express-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL%2018-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
+> **Live Demo (Vercel):** `[Add your deployed Vercel URL here, e.g. https://autoparts-hub.vercel.app]`
+
 **AutoParts Hub** is a production-ready, full-stack automotive parts e-commerce platform developed for the **Upskill Campus & UniConverge Technologies Pvt. Ltd. (UCT) Full Stack Internship**. It delivers OEM-verified automotive part discovery, Make/Model/Year vehicle fitment filtering, persistent cross-session shopping cart merging, atomic PostgreSQL transactional checkout, simulated multi-mode payment processing, email receipts, and a role-protected Admin Operations Console.
 
 ---
@@ -154,3 +156,43 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 - `DELETE /api/admin/products/:id` — Delete part from catalog
 - `GET /api/admin/orders` — View all customer orders
 - `PATCH /api/admin/orders/:id/status` — Transition order status (`Processing` → `Shipped` → `Delivered`)
+
+---
+
+## Live Deployment Guide (Neon + Render + Vercel)
+
+### 1. Database Setup — Neon (Free PostgreSQL)
+1. Create a free project in [Neon](https://neon.tech/) and copy the pooled/direct connection string (`postgresql://...?sslmode=require`).
+2. Seed the remote database once from your terminal (`backend/`):
+   ```powershell
+   cd backend
+   $env:DATABASE_URL="<YOUR_NEON_CONNECTION_STRING>"
+   npm run db:init
+   ```
+
+### 2. Backend Hosting — Render (`render.yaml`)
+1. Create a **New Web Service** (or Blueprint from `render.yaml`) connected to this GitHub repository.
+2. Configure:
+   - **Root Directory:** `backend`
+   - **Build Command:** `npm install`
+   - **Start Command:** `node src/server.js`
+   - **Health Check Path:** `/api/health`
+3. Set Render Environment Variables:
+
+| Variable | Value |
+| :--- | :--- |
+| `NODE_ENV` | `production` |
+| `DATABASE_URL` | `<YOUR_NEON_CONNECTION_STRING>` |
+| `JWT_SECRET` | `<RANDOM_64_CHAR_SECRET>` |
+| `CLIENT_URL` | `https://<your-app>.vercel.app` |
+
+### 3. Frontend Hosting — Vercel
+1. Import the GitHub repository in [Vercel](https://vercel.com/) with **Root Directory** set to `frontend` (Framework Preset: **Vite**).
+2. Set Vercel Environment Variable:
+
+| Variable | Value |
+| :--- | :--- |
+| `VITE_API_URL` | `https://<your-render-service>.onrender.com/api` |
+
+3. `frontend/vercel.json` automatically enables SPA history rewrites for `/catalog`, `/cart`, `/checkout`, `/orders`, and `/admin`.
+4. After Vercel deploys, copy your live `https://<your-app>.vercel.app` URL back into Render's `CLIENT_URL` and trigger a redeploy if needed.
