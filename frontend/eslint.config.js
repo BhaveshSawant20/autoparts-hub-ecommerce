@@ -31,7 +31,10 @@ export default [
       'react/prop-types': 'off',
       'react/jsx-no-target-blank': 'off',
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      'react-refresh/only-export-components': [
+        'warn',
+        { allowConstantExport: true, allowExportNames: ['useAuth', 'useCart', 'useToast'] },
+      ],
     },
   },
 ];
