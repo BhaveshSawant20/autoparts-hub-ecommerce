@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UCT Final Project Report — AutoParts Hub</title>
+  <style>
+    :root {
+      --dark: #111827;
+      --orange: #FF6A00;
+      --slate: #475569;
+      --border: #e2e8f0;
+      --bg: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Inter, Arial, sans-serif;
+      color: #1e293b;
+      background: var(--bg);
+      margin: 0;
+      padding: 32px 16px;
+      line-height: 1.65;
+    }
+    .page {
+      max-width: 920px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+    .cover {
+      background: var(--dark);
+      color: #ffffff;
+      padding: 48px 44px;
+      border-bottom: 6px solid var(--orange);
+    }
+    .cover .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--orange);
+      margin-bottom: 10px;
+    }
+    .cover h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      line-height: 1.2;
+    }
+    .cover .subtitle {
+      font-size: 16px;
+      color: #cbd5e1;
+      margin-bottom: 28px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 24px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 18px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .meta-grid strong { color: #ffffff; }
+    .meta-grid span { color: #cbd5e1; }
+    main {
+      padding: 40px 44px;
+    }
+    h2 {
+      color: var(--dark);
+      font-size: 20px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 6px;
+      margin-top: 32px;
+    }
+    h3 {
+      color: #0f172a;
+      font-size: 16px;
+      margin-top: 20px;
+    }
+    p, li {
+      font-size: 14.5px;
+      color: #334155;
+    }
+    code {
+      font-family: Consolas, monospace;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #0f172a;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th {
+      background: var(--dark);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    .badge-pass {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 14px 0;
+      overflow-x: auto;
+    }
+    .print-bar {
+      max-width: 920px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .print-btn {
+      background: var(--orange);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .print-bar { display: none; }
+      .page { box-shadow: none; border: none; border-radius: 0; }
+      h2 { page-break-after: avoid; }
+      table, .diagram-box { page-break-inside: avoid; }
+    }
+  </style>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+  </script>
+</head>
+<body>
+  <div class="print-bar">
+    <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+  <div class="page">
+    <header class="cover">
+      <div class="eyebrow">Final Internship Project Report</div>
+      <h1>AutoParts Hub — Full-Stack Automotive Parts E-Commerce Platform</h1>
+      <div class="subtitle">Upskill Campus &amp; UniConverge Technologies Pvt. Ltd. (UCT) Full Stack Internship</div>
+      <div class="meta-grid">
+        <div><strong>Submitted By:</strong> <span>Bhavesh Sawant</span></div>
+        <div><strong>Program:</strong> <span>Full Stack Web Development Internship</span></div>
+        <div><strong>Database:</strong> <span>PostgreSQL 18 (<code>autoparts_hub</code>)</span></div>
+        <div><strong>Stack:</strong> <span>React (Vite), Tailwind CSS, Node.js, Express, JWT</span></div>
+      </div>
+    </header>
+
+    <main>
+      <h2>1. About UniConverge Technologies Pvt. Ltd. (UCT) &amp; Upskill Campus</h2>
+      <p><strong>UniConverge Technologies Pvt. Ltd. (UCT)</strong> is an enterprise software engineering, IoT, cloud, and digital transformation company focused on building scalable technology solutions for modern businesses. Through its industry-aligned training initiative <strong>Upskill Campus</strong>, UCT bridges the gap between academic fundamentals and production software engineering by mentoring interns through real-world architecture, full-stack implementation, database transaction design, and industry-standard deployment practices.</p>
+
+      <h2>2. Background of the Project</h2>
+      <p>India's automotive aftermarket is rapidly transitioning from fragmented local spare-parts counters to organized digital procurement platforms. Selling automotive spare parts online demands <strong>vehicle-specific compatibility verification (Make, Model, Year)</strong>, <strong>OEM cross-referencing</strong>, <strong>real-time inventory accuracy</strong> to prevent backorders on critical repair parts, and <strong>transparent shipment tracking</strong>. <strong>AutoParts Hub</strong> was engineered from scratch to model a complete automotive parts storefront and operations backend.</p>
+
+      <h2>3. Problem Statement &amp; Industrial Relevance</h2>
+      <ul>
+        <li><strong>Fitment Ambiguity:</strong> Customers struggle to confirm whether a brake pad, battery, or filter fits their exact vehicle Make, Model, and Manufacturing Year.</li>
+        <li><strong>Cart Continuity Loss:</strong> Guests browsing parts before signing in lose selected items upon login or encounter stock conflicts.</li>
+        <li><strong>Inventory Overselling:</strong> Concurrent checkouts without database row locking can oversell limited warehouse stock.</li>
+        <li><strong>Operational Visibility:</strong> Store administrators require low-stock alerts and streamlined order lifecycle management (<code>Processing</code> &rarr; <code>Shipped</code> &rarr; <code>Delivered</code>).</li>
+      </ul>
+
+      <h2>4. System Architecture &amp; Database Design</h2>
+      <h3>4.1 Three-Tier System Architecture</h3>
+      <div class="diagram-box">
+        <pre class="mermaid">
+flowchart TB
+    subgraph Client ["Presentation Tier (React + Vite + Tailwind CSS)"]
+        UI["Pages: Home, Catalog, Detail, Cart, Checkout, Orders, Admin"]
+        CTX["State: AuthContext, CartContext, ToastContext"]
+        API["Axios Client with JWT Interceptor"]
+        UI --> CTX --> API
+    end
+    subgraph Server ["Application Tier (Node.js + Express.js)"]
+        MW["Middleware: CORS, JSON Parser, JWT Auth, Role Guard, Error Handler"]
+        RT["REST Controllers: authRoutes, productRoutes, cartRoutes, orderRoutes, adminRoutes"]
+        MAIL["Nodemailer Service (SMTP / Ethereal / Console Fallback)"]
+        MW --> RT --> MAIL
+    end
+    subgraph Data ["Data Tier (PostgreSQL 18)"]
+        DB[("autoparts_hub Database")]
+    end
+    API <-->|"HTTPS / JSON"| MW
+    RT <-->|"Parameterized SQL & ACID Transactions"| DB
+        </pre>
+      </div>
+
+      <h3>4.2 Entity-Relationship (ER) Diagram</h3>
+      <div class="diagram-box">
+        <pre class="mermaid">
+erDiagram
+    USERS ||--o{ CART_ITEMS : owns
+    USERS ||--o{ ORDERS : places
+    USERS ||--o{ REVIEWS : writes
+    PRODUCTS ||--o{ PRODUCT_FITMENTS : fits
+    PRODUCTS ||--o{ CART_ITEMS : referenced_in
+    PRODUCTS ||--o{ REVIEWS : receives
+    PRODUCTS ||--o{ ORDER_ITEMS : ordered_as
+    ORDERS ||--|{ ORDER_ITEMS : contains
+        </pre>
+      </div>
+
+      <h2>5. Implementation Details</h2>
+      <h3>5.1 Authentication &amp; Role-Based Access Control (<code>authRoutes.js</code>)</h3>
+      <p>Passwords are salted and hashed with <code>bcryptjs</code>. Login issues an HMAC-SHA256 JWT containing <code>{ id, email, name, role }</code>. Middleware (<code>authenticateToken</code>, <code>requireAdmin</code>) protects private endpoints while <code>initDb.js</code> provisions <code>admin@autopartshub.com</code> and <code>bhavesh@autopartshub.com</code>.</p>
+
+      <h3>5.2 Vehicle Fitment Search &amp; Product Discovery (<code>productRoutes.js</code>)</h3>
+      <p>Supports filtering across 14 seeded parts in 7 categories (<code>Brake Pads</code>, <code>Batteries</code>, <code>Tires</code>, <code>Engine Parts</code>, <code>Lights</code>, <code>Electronics</code>, <code>Tools</code>) by vehicle Make, Model, Year, and SKU/OEM keyword search, plus related/alternate parts and verified buyer reviews.</p>
+
+      <h3>5.3 Persistent Cart &amp; Guest Merge Pipeline (<code>cartRoutes.js</code>)</h3>
+      <p>Unauthenticated shoppers store items in <code>localStorage</code> (<code>aph_guest_cart</code>). Upon sign-in, <code>CartContext</code> invokes <code>POST /api/cart/merge</code> to upsert items into PostgreSQL <code>cart_items</code> inside a transaction while clamping quantities to live <code>products.stock</code>.</p>
+
+      <h3>5.4 Transactional Checkout, Payment Simulation &amp; Email Receipts (<code>orderRoutes.js</code>)</h3>
+      <p><code>PaymentModal</code> simulates Card, UPI, and NetBanking authorization. <code>POST /api/orders</code> (and <code>POST /api/orders/checkout</code>) runs an ACID PostgreSQL transaction locking product rows with <code>SELECT ... FOR UPDATE</code>, validates stock, computes 18% GST and shipping, deducts inventory, generates a unique <code>TRK-XXXX</code> tracking code, clears the cart, and triggers Nodemailer confirmation receipts.</p>
+
+      <h3>5.5 Admin Operations Dashboard (<code>adminRoutes.js</code>)</h3>
+      <p>Protected <code>/admin</code> route displaying Total Revenue, Total Orders, Low Stock Alerts (&le; 8 units), Total Parts, full Inventory CRUD, and Order Status updates (<code>Processing</code> &rarr; <code>Shipped</code> &rarr; <code>Delivered</code>).</p>
+
+      <h2>6. Results &amp; Verification Summary</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Test ID</th>
+            <th>Feature Area</th>
+            <th>Scenario Verified</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>TC-01</td><td>DB Initializer</td><td><code>npm run db:init</code> creates <code>autoparts_hub</code> &amp; seeds 14 parts, fitments, users</td><td><span class="badge-pass">Pass</span></td></tr>
+          <tr><td>TC-02</td><td>Authentication</td><td>JWT login for Customer &amp; Admin; <code>/admin</code> blocked for Customer</td><td><span class="badge-pass">Pass</span></td></tr>
+          <tr><td>TC-03</td><td>Fitment Search</td><td>Filter by Make/Model/Year &amp; keyword/SKU</td><td><span class="badge-pass">Pass</span></td></tr>
+          <tr><td>TC-04</td><td>Guest Cart Merge</td><td>Merge guest <code>localStorage</code> items into DB respecting stock limits</td><td><span class="badge-pass">Pass</span></td></tr>
+          <tr><td>TC-05</td><td>Transactional Checkout</td><td><code>POST /api/orders/checkout</code> locks stock, deducts qty, generates <code>TRK-XXXX</code></td><td><span class="badge-pass">Pass</span></td></tr>
+          <tr><td>TC-06</td><td>Admin KPIs &amp; CRUD</td><td><code>GET /api/admin/stats</code>, product edit, and order status transition</td><td><span class="badge-pass">Pass</span></td></tr>
+        </tbody>
+      </table>
+
+      <h2>7. Key Learnings &amp; Conclusion</h2>
+      <p>Implementing PostgreSQL pessimistic row locking (<code>SELECT ... FOR UPDATE</code>), resilient Nodemailer delivery fallbacks, and synchronized React Context state provided hands-on experience in production e-commerce engineering. <strong>AutoParts Hub</strong> delivers a complete, verified full-stack solution ready for evaluation and deployment.</p>
+    </main>
+  </div>
+</body>
+</html>
