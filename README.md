@@ -5,7 +5,8 @@
 [![Node.js](https://img.shields.io/badge/Backend-Node.js%20%2B%20Express-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL%2018-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-> **Live Demo (Vercel):** `[Add your deployed Vercel URL here, e.g. https://autoparts-hub.vercel.app]`
+> **Live Demo (Vercel):** [https://autoparts-hub-seven.vercel.app](https://autoparts-hub-seven.vercel.app)  
+> **Live API (Render):** [https://autoparts-hub-api.onrender.com/api/health](https://autoparts-hub-api.onrender.com/api/health)
 
 **AutoParts Hub** is a production-ready, full-stack automotive parts e-commerce platform developed for the **Upskill Campus & UniConverge Technologies Pvt. Ltd. (UCT) Full Stack Internship**. It delivers OEM-verified automotive part discovery, Make/Model/Year vehicle fitment filtering, persistent cross-session shopping cart merging, atomic PostgreSQL transactional checkout, simulated multi-mode payment processing, email receipts, and a role-protected Admin Operations Console.
 
