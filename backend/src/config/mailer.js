@@ -12,6 +12,9 @@ async function getTransporter() {
       host: SMTP_HOST,
       port: Number(SMTP_PORT) || 587,
       secure: Number(SMTP_PORT) === 465,
+      connectionTimeout: 4000,
+      greetingTimeout: 4000,
+      socketTimeout: 5000,
       auth: {
         user: SMTP_USER,
         pass: SMTP_PASS,
@@ -20,13 +23,26 @@ async function getTransporter() {
     return cachedTransporter;
   }
 
-  // Fallback: try Ethereal test account; if offline or blocked, fall back to JSON stream logger
+  // Cloud hosts like Render free tier block outbound SMTP port 587, so use instant console JSON
+  // transport in production unless explicit SMTP credentials are provided.
+  if (process.env.NODE_ENV === 'production') {
+    console.log('[Mailer] Production mode without SMTP_HOST; using instant console JSON transport.');
+    cachedTransporter = nodemailer.createTransport({
+      jsonTransport: true,
+    });
+    return cachedTransporter;
+  }
+
+  // Local development fallback: try Ethereal test account; if offline or blocked, fall back to JSON logger
   try {
     const testAccount = await nodemailer.createTestAccount();
     cachedTransporter = nodemailer.createTransport({
       host: 'smtp.ethereal.email',
       port: 587,
       secure: false,
+      connectionTimeout: 4000,
+      greetingTimeout: 4000,
+      socketTimeout: 5000,
       auth: {
         user: testAccount.user,
         pass: testAccount.pass,
@@ -99,12 +115,17 @@ async function sendOrderConfirmationEmail({ toEmail, customerName, order, items 
       </div>
     `;
 
-    const info = await transporter.sendMail({
-      from,
-      to: toEmail,
-      subject: `AutoParts Hub Order Confirmed — ${order.tracking_code}`,
-      html,
-    });
+    const info = await Promise.race([
+      transporter.sendMail({
+        from,
+        to: toEmail,
+        subject: `AutoParts Hub Order Confirmed — ${order.tracking_code}`,
+        html,
+      }),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('SMTP delivery timed out after 4s')), 4000)
+      ),
+    ]);
 
     const previewUrl = nodemailer.getTestMessageUrl(info);
     if (previewUrl) {

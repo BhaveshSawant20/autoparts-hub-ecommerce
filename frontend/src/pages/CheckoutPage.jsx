@@ -80,7 +80,7 @@ export default function CheckoutPage() {
       await clearCart();
       showToast(`Order confirmed! Tracking: ${res.data.order.tracking_code}`);
     } catch (err) {
-      const msg = err.response?.data?.error || 'Order placement failed.';
+      const msg = err.response?.data?.error || err.message || 'Order placement failed.';
       showToast(msg, 'error');
       throw new Error(msg);
     }

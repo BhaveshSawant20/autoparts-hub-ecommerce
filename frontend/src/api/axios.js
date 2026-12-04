@@ -5,7 +5,7 @@ const normalizedBaseUrl = rawBaseUrl.trim().replace(/\/+$/, '');
 
 const api = axios.create({
   baseURL: normalizedBaseUrl,
-  timeout: 15000,
+  timeout: 45000,
 });
 
 api.interceptors.request.use((config) => {
