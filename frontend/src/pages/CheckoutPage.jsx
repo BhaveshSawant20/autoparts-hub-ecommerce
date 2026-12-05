@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
   MapPin,
@@ -18,7 +18,7 @@ import { formatINR } from '../utils/formatters';
 
 export default function CheckoutPage() {
   const { user } = useAuth();
-  const { items, subtotal, taxAmount, shippingCost, totalAmount, clearCart } = useCart();
+  const { items, subtotal, taxAmount, shippingCost, totalAmount, clearCart, refreshCart } = useCart();
   const { showToast } = useToast();
 
   const [shipping, setShipping] = useState({
@@ -44,6 +44,12 @@ export default function CheckoutPage() {
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [emailInfo, setEmailInfo] = useState(null);
+
+  useEffect(() => {
+    if (!confirmedOrder) {
+      refreshCart();
+    }
+  }, [confirmedOrder, refreshCart]);
 
   if (items.length === 0 && !confirmedOrder) {
     return <Navigate to="/cart" replace />;
@@ -80,7 +86,17 @@ export default function CheckoutPage() {
       await clearCart();
       showToast(`Order confirmed! Tracking: ${res.data.order.tracking_code}`);
     } catch (err) {
-      const msg = err.response?.data?.error || err.message || 'Order placement failed.';
+      const status = err.response?.status;
+      const serverMsg = err.response?.data?.error;
+      // Resync React cart state with PostgreSQL so header badge & checkout never show stale items
+      await refreshCart();
+      if (status === 400 && serverMsg === 'Your cart is empty.') {
+        setPaymentOpen(false);
+        const friendly = 'Your cart is empty. If your previous payment completed, check My Orders.';
+        showToast(friendly, 'info', 5000);
+        return;
+      }
+      const msg = serverMsg || err.message || 'Order placement failed.';
       showToast(msg, 'error');
       throw new Error(msg);
     }
