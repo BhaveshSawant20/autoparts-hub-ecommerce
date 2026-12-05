@@ -428,6 +428,58 @@ router.patch('/orders/:id/status', async (req, res, next) => {
   }
 });
 
+// POST /api/admin/orders/:id/refund - Admin approves & processes refund for cancelled order
+router.post('/orders/:id/refund', async (req, res, next) => {
+  const orderId = Number(req.params.id);
+  if (!Number.isInteger(orderId)) {
+    return res.status(400).json({ error: 'Invalid order ID.' });
+  }
+
+  const client = await db.getClient();
+  try {
+    await client.query('BEGIN');
+
+    const orderRes = await client.query(
+      'SELECT id, status, payment_status, tracking_code FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId]
+    );
+    if (orderRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+
+    const order = orderRes.rows[0];
+    if (order.status === 'Processing') {
+      const itemsRes = await client.query(
+        'SELECT product_id, quantity FROM order_items WHERE order_id = $1 AND product_id IS NOT NULL',
+        [orderId]
+      );
+      for (const item of itemsRes.rows) {
+        await client.query(
+          'UPDATE products SET stock = stock + $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+          [item.quantity, item.product_id]
+        );
+      }
+    }
+
+    const updated = await client.query(
+      `UPDATE orders
+       SET status = 'Cancelled', payment_status = 'Refunded', updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1
+       RETURNING id, tracking_code, status, payment_status, updated_at`,
+      [orderId]
+    );
+
+    await client.query('COMMIT');
+    res.json({ order: updated.rows[0] });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
 // DELETE /api/admin/orders/:id
 router.delete('/orders/:id', async (req, res, next) => {
   const orderId = Number(req.params.id);

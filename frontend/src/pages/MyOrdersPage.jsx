@@ -74,8 +74,8 @@ export default function MyOrdersPage() {
         )
       );
       showToast(
-        `Order #${order.id} cancelled — Refund of ${formatINR(order.total_amount)} successful!`,
-        'success'
+        `Order #${order.id} cancelled — Refund request submitted for Admin approval.`,
+        'info'
       );
     } catch (err) {
       showToast(err.response?.data?.error || 'Could not cancel order.', 'error');
@@ -188,16 +188,29 @@ export default function MyOrdersPage() {
                 {/* Delivery Progress Bar */}
                 <div className="px-6 pt-5 pb-2">
                   {order.status === 'Cancelled' ? (
-                    <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-700 flex flex-wrap items-center justify-between gap-2">
-                      <span className="flex items-center gap-2">
-                        <XCircle className="h-4 w-4 shrink-0" />
-                        Order Cancelled — Stock restored &amp; Refund Successful ({formatINR(order.total_amount)} refunded via {order.payment_method}).
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Refund Successful
-                      </span>
-                    </div>
+                    order.payment_status === 'Refunded' ? (
+                      <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-700 flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-2">
+                          <XCircle className="h-4 w-4 shrink-0" />
+                          Order Cancelled — Stock restored &amp; Refund Successful ({formatINR(order.total_amount)} refunded via {order.payment_method}).
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Refund Successful
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs font-semibold text-amber-800 flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-2">
+                          <Clock className="h-4 w-4 shrink-0 text-amber-600" />
+                          Order Cancelled — Stock restored. Refund is pending admin approval ({formatINR(order.total_amount)}).
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-bold">
+                          <Clock className="h-3.5 w-3.5" />
+                          Refund Pending
+                        </span>
+                      </div>
+                    )
                   ) : (
                     <div className="grid grid-cols-3 gap-2">
                       {STATUS_STEPS.map((step, idx) => {

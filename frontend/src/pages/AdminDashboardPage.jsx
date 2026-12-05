@@ -167,6 +167,23 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleApproveRefund = async (ord) => {
+    if (
+      !window.confirm(
+        `Approve & process refund of ${formatINR(ord.total_amount)} for Order #${ord.id}?`
+      )
+    ) {
+      return;
+    }
+    try {
+      await api.post(`/admin/orders/${ord.id}/refund`);
+      showToast(`Refund approved for Order #${ord.id}!`);
+      await fetchDashboardData();
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Failed to approve refund.', 'error');
+    }
+  };
+
   const handleDeleteOrder = async (ord) => {
     if (!window.confirm(`Permanently delete Order #${ord.id} (${ord.tracking_code})?`)) {
       return;
@@ -435,7 +452,18 @@ export default function AdminDashboardPage() {
                       {formatDate(ord.created_at)}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
-                      {ord.items.length} line item(s) • {ord.payment_method}
+                      <div>{ord.items.length} line item(s) • {ord.payment_method}</div>
+                      <span
+                        className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                          ord.payment_status === 'Refunded'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : ord.payment_status === 'Refund Pending'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {ord.payment_status}
+                      </span>
                     </td>
                     <td className="px-4 py-3 font-bold text-slate-900">
                       {formatINR(ord.total_amount)}
@@ -453,7 +481,16 @@ export default function AdminDashboardPage() {
                         <option value="Cancelled">Cancelled</option>
                       </select>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                      {ord.status === 'Cancelled' && ord.payment_status === 'Refund Pending' && (
+                        <button
+                          type="button"
+                          onClick={() => handleApproveRefund(ord)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white"
+                        >
+                          Approve Refund
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleDeleteOrder(ord)}

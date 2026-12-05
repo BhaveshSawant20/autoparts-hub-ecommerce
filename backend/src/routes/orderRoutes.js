@@ -348,7 +348,7 @@ router.post('/:id/cancel', async (req, res, next) => {
 
     const updated = await client.query(
       `UPDATE orders
-       SET status = 'Cancelled', payment_status = 'Refunded', updated_at = CURRENT_TIMESTAMP
+       SET status = 'Cancelled', payment_status = 'Refund Pending', updated_at = CURRENT_TIMESTAMP
        WHERE id = $1
        RETURNING id, tracking_code, status, payment_status, updated_at`,
       [orderId]
