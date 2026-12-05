@@ -160,12 +160,23 @@ export default function AdminDashboardPage() {
   const handleOrderStatusChange = async (orderId, nextStatus) => {
     try {
       await api.patch(`/admin/orders/${orderId}/status`, { status: nextStatus });
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
-      );
       showToast(`Order #${orderId} updated to ${nextStatus}`);
+      await fetchDashboardData();
     } catch (err) {
       showToast(err.response?.data?.error || 'Status update failed.', 'error');
+    }
+  };
+
+  const handleDeleteOrder = async (ord) => {
+    if (!window.confirm(`Permanently delete Order #${ord.id} (${ord.tracking_code})?`)) {
+      return;
+    }
+    try {
+      await api.delete(`/admin/orders/${ord.id}`);
+      showToast(`Deleted Order #${ord.id}`, 'info');
+      await fetchDashboardData();
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Failed to delete order.', 'error');
     }
   };
 
@@ -404,6 +415,7 @@ export default function AdminDashboardPage() {
                   <th className="px-4 py-3.5">Items</th>
                   <th className="px-4 py-3.5">Total</th>
                   <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -438,7 +450,18 @@ export default function AdminDashboardPage() {
                         <option value="Processing">Processing</option>
                         <option value="Shipped">Shipped</option>
                         <option value="Delivered">Delivered</option>
+                        <option value="Cancelled">Cancelled</option>
                       </select>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteOrder(ord)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-xs font-semibold text-red-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
                     </td>
                   </tr>
                 ))}

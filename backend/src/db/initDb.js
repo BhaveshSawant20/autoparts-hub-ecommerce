@@ -159,6 +159,14 @@ async function seedUsersAndEngagement() {
   }
 }
 
+async function ensureOrderCancelConstraint() {
+  await db.query(`
+    ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+    ALTER TABLE orders ADD CONSTRAINT orders_status_check
+      CHECK (status IN ('Processing', 'Shipped', 'Delivered', 'Cancelled'));
+  `);
+}
+
 async function initializeDatabase({ skipIfTablesExist = false } = {}) {
   if (!process.env.DATABASE_URL) {
     await ensureDatabaseExists();
@@ -169,6 +177,7 @@ async function initializeDatabase({ skipIfTablesExist = false } = {}) {
       "SELECT to_regclass('public.products') AS tbl"
     );
     if (check.rows[0] && check.rows[0].tbl) {
+      await ensureOrderCancelConstraint();
       await seedUsersAndEngagement();
       return;
     }
@@ -177,6 +186,7 @@ async function initializeDatabase({ skipIfTablesExist = false } = {}) {
   const schemaPath = path.resolve(__dirname, '../../schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
   await db.query(schemaSql);
+  await ensureOrderCancelConstraint();
   await seedUsersAndEngagement();
   console.log('[DB Init] Schema applied and seed data verified successfully.');
 }

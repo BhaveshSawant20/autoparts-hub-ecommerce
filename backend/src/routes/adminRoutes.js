@@ -16,7 +16,7 @@ const ALLOWED_CATEGORIES = [
   'Tools',
 ];
 
-const ALLOWED_STATUSES = ['Processing', 'Shipped', 'Delivered'];
+const ALLOWED_STATUSES = ['Processing', 'Shipped', 'Delivered', 'Cancelled'];
 
 // GET /api/admin/stats - Sales & Inventory Overview
 router.get('/stats', async (_req, res, next) => {
@@ -24,7 +24,7 @@ router.get('/stats', async (_req, res, next) => {
     const [ordersAgg, productsAgg, lowStockList, statusBreakdown] = await Promise.all([
       db.query(
         `SELECT
-           COALESCE(SUM(total_amount), 0)::float AS total_revenue,
+           COALESCE(SUM(total_amount) FILTER (WHERE status <> 'Cancelled'), 0)::float AS total_revenue,
            COUNT(*)::int AS total_orders
          FROM orders`
       ),
@@ -372,32 +372,105 @@ router.get('/orders', async (_req, res, next) => {
 
 // PATCH /api/admin/orders/:id/status
 router.patch('/orders/:id/status', async (req, res, next) => {
+  const orderId = Number(req.params.id);
+  const { status } = req.body;
+
+  if (!Number.isInteger(orderId)) {
+    return res.status(400).json({ error: 'Invalid order ID.' });
+  }
+  if (!ALLOWED_STATUSES.includes(status)) {
+    return res.status(400).json({ error: `Status must be one of: ${ALLOWED_STATUSES.join(', ')}` });
+  }
+
+  const client = await db.getClient();
   try {
-    const orderId = Number(req.params.id);
-    const { status } = req.body;
+    await client.query('BEGIN');
 
-    if (!Number.isInteger(orderId)) {
-      return res.status(400).json({ error: 'Invalid order ID.' });
-    }
-    if (!ALLOWED_STATUSES.includes(status)) {
-      return res.status(400).json({ error: `Status must be one of: ${ALLOWED_STATUSES.join(', ')}` });
-    }
-
-    const updateRes = await db.query(
-      `UPDATE orders
-       SET status = $1, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $2
-       RETURNING id, tracking_code, status, updated_at`,
-      [status, orderId]
+    const currRes = await client.query(
+      'SELECT id, status, payment_status FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId]
     );
-
-    if (updateRes.rowCount === 0) {
+    if (currRes.rowCount === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Order not found.' });
     }
 
+    const curr = currRes.rows[0];
+    if (status === 'Cancelled' && curr.status !== 'Cancelled') {
+      const itemsRes = await client.query(
+        'SELECT product_id, quantity FROM order_items WHERE order_id = $1 AND product_id IS NOT NULL',
+        [orderId]
+      );
+      for (const item of itemsRes.rows) {
+        await client.query(
+          'UPDATE products SET stock = stock + $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+          [item.quantity, item.product_id]
+        );
+      }
+    }
+
+    const nextPaymentStatus = status === 'Cancelled' ? 'Refunded' : curr.payment_status;
+    const updateRes = await client.query(
+      `UPDATE orders
+       SET status = $1, payment_status = $2, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $3
+       RETURNING id, tracking_code, status, payment_status, updated_at`,
+      [status, nextPaymentStatus, orderId]
+    );
+
+    await client.query('COMMIT');
     res.json({ order: updateRes.rows[0] });
   } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     next(err);
+  } finally {
+    client.release();
+  }
+});
+
+// DELETE /api/admin/orders/:id
+router.delete('/orders/:id', async (req, res, next) => {
+  const orderId = Number(req.params.id);
+  if (!Number.isInteger(orderId)) {
+    return res.status(400).json({ error: 'Invalid order ID.' });
+  }
+
+  const client = await db.getClient();
+  try {
+    await client.query('BEGIN');
+
+    const orderRes = await client.query(
+      'SELECT id, status, tracking_code FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId]
+    );
+    if (orderRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+
+    const order = orderRes.rows[0];
+    if (order.status === 'Processing') {
+      const itemsRes = await client.query(
+        'SELECT product_id, quantity FROM order_items WHERE order_id = $1 AND product_id IS NOT NULL',
+        [orderId]
+      );
+      for (const item of itemsRes.rows) {
+        await client.query(
+          'UPDATE products SET stock = stock + $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+          [item.quantity, item.product_id]
+        );
+      }
+    }
+
+    await client.query('DELETE FROM orders WHERE id = $1', [orderId]);
+    await client.query('COMMIT');
+
+    res.json({ message: `Deleted Order #${order.id} (${order.tracking_code})`, deletedId: order.id });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
   }
 });
 

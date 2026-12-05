@@ -301,4 +301,67 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
+// POST /api/orders/:id/cancel - Customer cancels an order while still Processing
+router.post('/:id/cancel', async (req, res, next) => {
+  const orderId = Number(req.params.id);
+  if (!Number.isInteger(orderId)) {
+    return res.status(400).json({ error: 'Invalid order ID.' });
+  }
+
+  const client = await db.getClient();
+  try {
+    await client.query('BEGIN');
+
+    const orderRes = await client.query(
+      'SELECT id, user_id, status, tracking_code FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId]
+    );
+    if (orderRes.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+
+    const order = orderRes.rows[0];
+    if (order.user_id !== req.user.id && req.user.role !== 'admin') {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Forbidden.' });
+    }
+
+    if (order.status !== 'Processing') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        error: `Cannot cancel an order that is already ${order.status}.`,
+      });
+    }
+
+    // Restore stock atomically
+    const itemsRes = await client.query(
+      'SELECT product_id, quantity FROM order_items WHERE order_id = $1 AND product_id IS NOT NULL',
+      [orderId]
+    );
+    for (const item of itemsRes.rows) {
+      await client.query(
+        'UPDATE products SET stock = stock + $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+        [item.quantity, item.product_id]
+      );
+    }
+
+    const updated = await client.query(
+      `UPDATE orders
+       SET status = 'Cancelled', payment_status = 'Refunded', updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1
+       RETURNING id, tracking_code, status, payment_status, updated_at`,
+      [orderId]
+    );
+
+    await client.query('COMMIT');
+    res.json({ order: updated.rows[0] });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;

@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS orders (
     id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
     tracking_code VARCHAR(30) UNIQUE NOT NULL,
-    status VARCHAR(30) NOT NULL DEFAULT 'Processing' CHECK (status IN ('Processing', 'Shipped', 'Delivered')),
+    status VARCHAR(30) NOT NULL DEFAULT 'Processing' CHECK (status IN ('Processing', 'Shipped', 'Delivered', 'Cancelled')),
     payment_method VARCHAR(30) NOT NULL CHECK (payment_method IN ('Card', 'UPI', 'NetBanking')),
     payment_status VARCHAR(30) NOT NULL DEFAULT 'Paid',
     payment_ref VARCHAR(80) NOT NULL,

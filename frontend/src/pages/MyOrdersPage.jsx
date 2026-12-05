@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Package, Truck, CheckCircle2, Clock, Loader2 } from 'lucide-react';
+import { Package, Truck, CheckCircle2, Clock, XCircle, Loader2 } from 'lucide-react';
 import api from '../api/axios';
+import { useToast } from '../context/ToastContext';
 import { FALLBACK_IMAGE, formatDate, formatINR } from '../utils/formatters';
 
 const STATUS_STEPS = ['Processing', 'Shipped', 'Delivered'];
@@ -12,10 +13,18 @@ function StatusBadge({ status }) {
       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
       : status === 'Shipped'
       ? 'bg-blue-50 text-blue-700 border-blue-200'
+      : status === 'Cancelled'
+      ? 'bg-red-50 text-red-700 border-red-200'
       : 'bg-amber-50 text-amber-700 border-amber-200';
 
   const Icon =
-    status === 'Delivered' ? CheckCircle2 : status === 'Shipped' ? Truck : Clock;
+    status === 'Delivered'
+      ? CheckCircle2
+      : status === 'Shipped'
+      ? Truck
+      : status === 'Cancelled'
+      ? XCircle
+      : Clock;
 
   return (
     <span
@@ -28,8 +37,10 @@ function StatusBadge({ status }) {
 }
 
 export default function MyOrdersPage() {
+  const { showToast } = useToast();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState(null);
 
   useEffect(() => {
     api
@@ -38,6 +49,37 @@ export default function MyOrdersPage() {
       .catch((err) => console.error('Failed to load orders:', err))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleCancelOrder = async (order) => {
+    if (
+      !window.confirm(
+        `Cancel Order #${order.id} (${order.tracking_code})? Items will be returned to stock and payment refunded.`
+      )
+    ) {
+      return;
+    }
+
+    setCancellingId(order.id);
+    try {
+      const res = await api.post(`/orders/${order.id}/cancel`);
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === order.id
+            ? {
+                ...o,
+                status: res.data.order.status,
+                payment_status: res.data.order.payment_status,
+              }
+            : o
+        )
+      );
+      showToast(`Order #${order.id} cancelled and refund initiated.`, 'info');
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Could not cancel order.', 'error');
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -121,6 +163,16 @@ export default function MyOrdersPage() {
 
                   <div className="flex items-center gap-4">
                     <StatusBadge status={order.status} />
+                    {order.status === 'Processing' && (
+                      <button
+                        type="button"
+                        disabled={cancellingId === order.id}
+                        onClick={() => handleCancelOrder(order)}
+                        className="px-3 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-xs font-bold text-red-600 disabled:opacity-50 transition-colors"
+                      >
+                        {cancellingId === order.id ? 'Cancelling...' : 'Cancel Order'}
+                      </button>
+                    )}
                     <div className="text-right">
                       <span className="text-xs text-slate-500 block">Total</span>
                       <span className="font-extrabold text-lg text-slate-900">
@@ -132,27 +184,34 @@ export default function MyOrdersPage() {
 
                 {/* Delivery Progress Bar */}
                 <div className="px-6 pt-5 pb-2">
-                  <div className="grid grid-cols-3 gap-2">
-                    {STATUS_STEPS.map((step, idx) => {
-                      const active = idx <= currentStepIdx;
-                      return (
-                        <div key={step} className="space-y-1.5">
-                          <div
-                            className={`h-1.5 rounded-full ${
-                              active ? 'bg-industrial-orange' : 'bg-slate-200'
-                            }`}
-                          />
-                          <div
-                            className={`text-xs font-semibold ${
-                              active ? 'text-slate-900' : 'text-slate-400'
-                            }`}
-                          >
-                            {step}
+                  {order.status === 'Cancelled' ? (
+                    <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-700 flex items-center gap-2">
+                      <XCircle className="h-4 w-4 shrink-0" />
+                      Order Cancelled — Stock restored and refund initiated ({order.payment_status}).
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-2">
+                      {STATUS_STEPS.map((step, idx) => {
+                        const active = idx <= currentStepIdx;
+                        return (
+                          <div key={step} className="space-y-1.5">
+                            <div
+                              className={`h-1.5 rounded-full ${
+                                active ? 'bg-industrial-orange' : 'bg-slate-200'
+                              }`}
+                            />
+                            <div
+                              className={`text-xs font-semibold ${
+                                active ? 'text-slate-900' : 'text-slate-400'
+                              }`}
+                            >
+                              {step}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Items */}
